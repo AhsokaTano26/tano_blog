@@ -17,24 +17,26 @@ async function verifyLegacyPortal(admin, visitor, site, articleSlug, protectedSl
     assert.doesNotMatch(await response.text(), /data-testid="legacy-shell"/);
   }
 
-  await admin.bringToFront();
-  await navigateAdmin(admin, site, '/admin/settings');
-  await admin.getByRole('button', { name: '外观设置', exact: true }).click();
-  const toggle = admin.getByRole('checkbox', { name: '开放旧版界面', exact: true });
-  const save = admin.getByRole('button', { name: '保存设置', exact: true });
-  await expect(toggle).not.toBeChecked();
-
-  async function setAvailability(enabled) {
-    await admin.bringToFront();
+  async function setAvailability(settingsPage, enabled) {
+    await settingsPage.bringToFront();
+    await navigateAdmin(settingsPage, site, '/admin/settings');
+    await settingsPage.getByRole('button', { name: '外观设置', exact: true }).click();
+    const toggle = settingsPage.getByRole('checkbox', { name: '开放旧版界面', exact: true });
+    const save = settingsPage.getByRole('button', { name: '保存设置', exact: true });
+    await expect(toggle).toBeChecked({ checked: !enabled });
     await toggle.setChecked(enabled);
-    const saved = admin.waitForResponse(response => response.request().method() === 'PUT'
+    const saved = settingsPage.waitForResponse(response => response.request().method() === 'PUT'
       && new URL(response.url()).pathname === '/api/v1/admin/config' && response.ok());
     await save.click();
     await saved;
-    await expect(admin.getByText('设置已保存', { exact: true })).toBeVisible();
+    await expect(settingsPage.getByText('设置已保存', { exact: true })).toBeVisible();
   }
 
-  await setAvailability(true);
+  await setAvailability(admin, true);
+  // Release the editor tab before WebKit starts the portal and login flows.
+  // The session from the legacy login will switch the portal off again.
+  await admin.waitForLoadState('networkidle');
+  await admin.close();
   await visitor.bringToFront();
   await visitor.evaluate(() => window.dispatchEvent(new Event('focus')));
   await visitor.getByRole('link', { name: '旧版入口', exact: true }).click();
@@ -74,11 +76,14 @@ async function verifyLegacyPortal(admin, visitor, site, articleSlug, protectedSl
     await login.getByRole('button', { name: '登录', exact: true }).click();
     await login.waitForURL(site + '/admin');
     await expect(login.locator('a[href="/admin/posts"]:visible').first()).toBeVisible({ timeout: 15000 });
+    await login.waitForLoadState('networkidle');
+    await login.getByRole('button', { name: '打开导航', exact: true }).click();
+    await setAvailability(login, false);
+    await login.waitForLoadState('networkidle');
   } finally {
     await login.close();
   }
 
-  await setAvailability(false);
   await visitor.bringToFront();
   await visitor.evaluate(() => window.dispatchEvent(new Event('focus')));
   await expect(legacy).toHaveCount(0);

@@ -18,7 +18,9 @@ const LUNAR_DAY = new Intl.DateTimeFormat('zh-CN-u-ca-chinese', {
 });
 
 function lunarLabel(date: number) {
-  const month = LUNAR_MONTH.formatToParts(date).find(part => part.type === 'month')?.value;
+  // ICU versions use both 冬月/腊月 and 十一月/十二月. Keep the first render stable.
+  const month = LUNAR_MONTH.formatToParts(date).find(part => part.type === 'month')?.value
+    .replace('冬月', '十一月').replace('腊月', '十二月');
   const day = Number(LUNAR_DAY.formatToParts(date).find(part => part.type === 'day')?.value);
   if (!month || !Number.isInteger(day) || day < 1 || day > 30) return '';
   if (day <= 10) return `${month}初${LUNAR_DIGITS[day - 1]}`;
