@@ -213,7 +213,7 @@ images; uploads insert at their original position while editing continues.
 | `CORS_ORIGINS` | No | `http://localhost:3000` | 允许的前端域名，逗号分隔 |
 | `GIN_MODE` | No | `release` | Gin 模式（debug/release/test） |
 | `LOG_LEVEL` | No | `info` | 日志级别 |
-| `SITE_URL` | No | `https://tano.asia` | 站点 URL，用于 robots.txt |
+| `SITE_URL` | No | `https://tano.asia` | 首次初始化的站点地址。robots.txt、站点地图和 RSS 优先使用后台保存的 `site_url`，缺失或无效时回退到此值。 |
 | `TRUSTED_PROXIES` | No | `127.0.0.1,::1` | 可信反向代理地址/CIDR，逗号分隔 |
 | `GEOIP_DB_PATH` | No | 空（使用嵌入） | GeoIP 数据库路径（覆盖嵌入文件） |
 | `SMTP_HOST` | No | — | SMTP 服务器地址 |

@@ -493,14 +493,7 @@ func main() {
 	// RSS & Sitemap & Robots
 	r.GET("/rss.xml", feedHandler.RSS)
 	r.GET("/sitemap.xml", feedHandler.Sitemap)
-	r.GET("/robots.txt", func(c *gin.Context) {
-		siteURL := os.Getenv("SITE_URL")
-		if siteURL == "" {
-			siteURL = "https://tano.asia"
-		}
-		c.Header("Content-Type", "text/plain")
-		c.String(http.StatusOK, "User-agent: *\nAllow: /\n\nSitemap: %s/sitemap.xml\n", siteURL)
-	})
+	r.GET("/robots.txt", feedHandler.Robots)
 
 	// Health check with DB ping
 	r.GET("/health", func(c *gin.Context) {
@@ -654,14 +647,10 @@ func seedAdmin(db *gorm.DB, password string) {
 }
 
 func seedSiteConfigs(db *gorm.DB) {
-	defaultSiteURL := os.Getenv("SITE_URL")
-	if defaultSiteURL == "" {
-		defaultSiteURL = "https://tano.asia"
-	}
 	defaults := map[string]string{
 		"site_title":       "朝花夕拾录",
 		"site_description": "A BanG Dreamer!",
-		"site_url":         defaultSiteURL,
+		"site_url":         config.ResolveSiteURL(""),
 		"footer_text":      "© 2026 Tano",
 		"comment_enabled":  "true",
 		"default_theme":    "dark",

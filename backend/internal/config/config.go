@@ -4,8 +4,10 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"log"
+	"net/url"
 	"os"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -89,6 +91,21 @@ func Load() *Config {
 		AdminPassword:        os.Getenv("ADMIN_PASSWORD"),
 		SyncKeyEncryptionKey: os.Getenv("SYNC_KEY_ENCRYPTION_KEY"),
 	}
+}
+
+// ResolveSiteURL keeps public feeds and crawler directives on the same base URL.
+// SITE_URL supplies the initial value and a fallback for an unset site setting.
+func ResolveSiteURL(stored string) string {
+	for _, raw := range []string{stored, os.Getenv("SITE_URL")} {
+		base := strings.TrimSpace(raw)
+		u, err := url.Parse(base)
+		if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Hostname() == "" ||
+			u.User != nil || strings.ContainsAny(base, "?#") {
+			continue
+		}
+		return strings.TrimRight(u.String(), "/")
+	}
+	return "https://tano.asia"
 }
 
 func positiveEnv(key string, fallback int) int {

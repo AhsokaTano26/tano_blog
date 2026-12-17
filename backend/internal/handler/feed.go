@@ -8,6 +8,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
+	"tano_blog/backend/internal/config"
 	"tano_blog/backend/internal/model"
 )
 
@@ -22,8 +23,6 @@ func NewFeedHandler(db *gorm.DB) *FeedHandler {
 func (h *FeedHandler) getSiteConfig() (title, desc, siteURL string) {
 	title = "朝花夕拾录"
 	desc = "A BanG Dreamer!"
-	siteURL = "https://tano.asia"
-
 	var configs []model.SiteConfig
 	h.db.Where("key IN ?", []string{"site_title", "site_description", "site_url"}).Find(&configs)
 	for _, c := range configs {
@@ -37,12 +36,16 @@ func (h *FeedHandler) getSiteConfig() (title, desc, siteURL string) {
 				desc = c.Value
 			}
 		case "site_url":
-			if c.Value != "" {
-				siteURL = c.Value
-			}
+			siteURL = c.Value
 		}
 	}
-	return
+	return title, desc, config.ResolveSiteURL(siteURL)
+}
+
+func (h *FeedHandler) Robots(c *gin.Context) {
+	h = h.withContext(c.Request.Context())
+	_, _, siteURL := h.getSiteConfig()
+	c.String(http.StatusOK, "User-agent: *\nAllow: /\n\nSitemap: %s/sitemap.xml\n", siteURL)
 }
 
 func (h *FeedHandler) RSS(c *gin.Context) {
