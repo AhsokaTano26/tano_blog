@@ -1,4 +1,4 @@
-import ArticleMarkdown from '@/components/ArticleMarkdown';
+import LegacyAboutMarkdown from './LegacyAboutMarkdown';
 import { ImageWithFallback } from '@/components/ImageWithFallback';
 import { Globe } from 'lucide-react';
 import type { PostSummary } from '@/lib/home-data';
@@ -111,7 +111,7 @@ export async function AboutPortal({ config }: { config: Record<string, string> }
       <div className={styles.articleBody}>
         <h2>{config.profile_name || 'Tano'}</h2>
         {bio && <p>{bio}</p>}
-        {contents && <div className={`article-content ${styles.markdown}`}><ArticleMarkdown content={contents} /></div>}
+        {contents && <div className={`article-content ${styles.markdown}`}><LegacyAboutMarkdown content={contents} /></div>}
         <section id="legacy-edition" className={styles.editionNote}>
           <h2>旧版说明</h2>
           <p>旧版门户已开放。可从栏目菜单浏览文章、时光归档、图片和友链，页面上方也可以随时切回新版。</p>

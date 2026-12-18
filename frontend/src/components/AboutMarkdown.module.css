@@ -1,0 +1,54 @@
+.card {
+  --cover-height: 112px;
+  --gutter: clamp(16px, 4vw, 24px);
+  width: min(100%, 440px);
+  margin: 24px auto;
+  /* Keep the drawer clear of the fixed header and floating player. */
+  scroll-margin-block: 88px;
+  overflow: hidden;
+  border: 1px solid #dce1e6;
+  border-radius: 16px;
+  background: white;
+  color: #101517;
+  font: 14px/1.5 system-ui, sans-serif;
+  text-align: left;
+  overflow-wrap: anywhere;
+  box-shadow: 0 6px 22px rgb(16 21 23 / 8%);
+}
+
+.card :global(.gravatar-hovercard__inner) { position: relative; isolation: isolate; }
+.card :global(.gravatar-hovercard__profile-color) { position: absolute; inset: 0 0 auto; height: var(--cover-height); z-index: -1; }
+.card :global(.gravatar-hovercard__header-image) { height: var(--cover-height); }
+.card :global(.gravatar-hovercard__header) { display: flex; align-items: flex-start; gap: 16px; padding: 16px var(--gutter) 0; }
+.card :global(.gravatar-hovercard__avatar-link) { flex: 0 0 28%; max-width: 104px; margin-top: -42px; }
+.card :global(.gravatar-hovercard__avatar) { width: 100%; height: auto; aspect-ratio: 1; margin: 0; object-fit: cover; border: 4px solid white; border-radius: 50%; background: #f2f4f6; }
+.card :global(.gravatar-hovercard__name) { margin: 0 0 4px; color: inherit; font: 700 21px/1.25 system-ui, sans-serif; }
+.card :is(:global(.gravatar-hovercard__job), :global(.gravatar-hovercard__location)) { margin: 0; line-height: 1.5; color: #535f68; }
+.card :global(.gravatar-hovercard__description) { margin: 16px var(--gutter); line-height: 1.6; }
+.card :global(.gravatar-hovercard__social-links) { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin: 16px var(--gutter); }
+.card :global(.gravatar-hovercard__social-icon) { width: 32px; height: 32px; margin: 0; }
+.card :global(.gravatar-hovercard__buttons) { margin: 20px var(--gutter); }
+.card :global(.gravatar-hovercard__button) { width: 100%; padding: 11px; border-radius: 9px; background: #101517; color: white; font-weight: 600; }
+.card :global(.gravatar-hovercard__button):hover { background: #303c45; }
+.card :global(.gravatar-hovercard__footer) { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; border-top: 1px solid #e6e9ec; padding: 14px var(--gutter); font-size: 13px; }
+.card :global(.gravatar-hovercard__footer) a, .card :global(.gravatar-hovercard__header) a { color: inherit; text-decoration: none; }
+.card :global(.gravatar-hovercard__footer) a:hover, .card :global(.gravatar-hovercard__name):hover { text-decoration: underline; }
+.card :global(.gravatar-hovercard__footer) :global(.gravatar-hovercard__profile-url) { color: #535f68; }
+.card :global(.gravatar-hovercard__profile-link) { font-weight: 600; }
+
+.card :global(.gravatar-hovercard__drawer):not([hidden]) { position: absolute; inset: 0; display: flex; align-items: flex-end; }
+.card :global(.gravatar-hovercard__drawer-backdrop) { position: absolute; inset: 0; background: rgb(16 21 23 / 38%); }
+.card :global(.gravatar-hovercard__drawer-card) { position: relative; width: 100%; max-height: 100%; overflow: auto; border-radius: 16px 16px 0 0; padding: 16px var(--gutter) 24px; background: white; }
+.card :global(.gravatar-hovercard__drawer-header) { display: flex; justify-content: space-between; align-items: center; }
+.card :global(.gravatar-hovercard__drawer-title) { margin: 0; padding: 0; border: none; font: 650 18px/1.4 system-ui, sans-serif; color: inherit; }
+.card :global(.gravatar-hovercard__drawer-close) { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #f2f4f6; }
+.card :global(.gravatar-hovercard__drawer-items) { list-style: none; margin: 0; padding: 0; }
+.card :global(.gravatar-hovercard__drawer-item) { display: flex; gap: 14px; align-items: center; margin-top: 16px; }
+.card :global(.gravatar-hovercard__drawer-item-icon) { width: 24px; height: 24px; margin: 0; }
+.card :global(.gravatar-hovercard__drawer-item-label) { display: block; color: #535f68; font-size: 13px; }
+.card :global(.gravatar-hovercard__drawer-item-link) { color: #1559ac; text-decoration: underline; text-underline-offset: 3px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .card :global(.gravatar-hovercard__drawer-card) { animation: slideUp 180ms ease-out; }
+}
+@keyframes slideUp { from { transform: translateY(100%); } }

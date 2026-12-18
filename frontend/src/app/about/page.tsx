@@ -3,12 +3,9 @@
 import { useState, useEffect, useCallback } from 'react';
 import { api } from '@/lib/api';
 import { Loading } from '@/components/Loading';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
-
-import rehypeSlug from 'rehype-slug';
+import AboutMarkdown from '@/components/AboutMarkdown';
 import { ImageWithFallback } from '@/components/ImageWithFallback';
-import { Mail, Globe, Send, ExternalLink } from 'lucide-react';
+import { Mail, Globe, Send } from 'lucide-react';
 import editorial from '@/components/Editorial.module.css';
 import styles from './page.module.css';
 
@@ -105,25 +102,12 @@ export default function AboutPage() {
 
       {aboutContent ? (
         <div className={`${styles.body} prose prose-sm sm:prose-base max-w-none`}>
-          <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeSlug]}
-            components={{
-              a: ({ href, children }) => (
-                <a href={href} target="_blank" rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1" style={{ color: 'var(--primary)' }}>
-                  {children}<ExternalLink className="w-3 h-3" aria-hidden="true" />
-                </a>
-              ),
-              img: ({ src, alt }) => (
-                <ImageWithFallback src={src} alt={alt || ''} loading="lazy" />
-              ),
-            }}>
-            {aboutContent}
-          </ReactMarkdown>
+          <AboutMarkdown content={aboutContent} />
         </div>
       ) : (
         <div className={styles.empty}>
           <p>管理员还没有填写关于页面内容</p>
-          <p className="text-xs mt-2">前往后台「设置 - 个人资料」填写</p>
+          <p className="text-xs mt-2">前往后台「设置 - 基本设置」填写</p>
         </div>
       )}
     </div>

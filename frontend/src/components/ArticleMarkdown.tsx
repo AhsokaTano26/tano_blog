@@ -20,13 +20,12 @@ import { MarkdownAlert } from './MarkdownAlert';
 import { MarkdownImage } from './MarkdownImage';
 import { rehypeEditorPositions } from '@/lib/rehype-editor-positions';
 
-const remarkPlugins: PluggableList = [remarkGfm, remarkMath, remarkMhchem, remarkAlerts];
+export const remarkPlugins: PluggableList = [remarkGfm, remarkMath, remarkMhchem, remarkAlerts];
+export const articleEnhancements: PluggableList = [rehypeHighlight, rehypeSlug, rehypeKatexWithMhchem];
 const rehypePlugins: PluggableList = [
   rehypeRaw,
   [rehypeSanitize, markdownSanitizeSchema],
-  rehypeHighlight,
-  rehypeSlug,
-  rehypeKatexWithMhchem,
+  ...articleEnhancements,
 ];
 const editorRehypePlugins: PluggableList = [...rehypePlugins, rehypeEditorPositions];
 
@@ -54,7 +53,7 @@ function CodeBlock({ children, className }: { children?: ReactNode; className?: 
   );
 }
 
-const articleComponents: Components = {
+export const articleComponents: Components = {
   code: ({ className, children, node: _node, ...props }) => {
     const match = /language-(\w+)/.exec(className || '');
     if (match?.[1] === 'mermaid') {

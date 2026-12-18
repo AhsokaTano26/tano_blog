@@ -1,8 +1,67 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { OUT } = require('./browser-environment.cjs');
 const { expect } = require('@playwright/test');
 const { navigateAdmin } = require('./browser-admin-controls.cjs');
+
+async function verifyAboutCard(visitor, site) {
+  const engine = visitor.context().browser().browserType().name();
+  const mobile = visitor.viewportSize();
+  const errors = [];
+  const log = message => {
+    if (['error', 'warning'].includes(message.type())) errors.push(message.text().slice(0, 180));
+  };
+  visitor.on('console', log);
+  // Supply a local cover without allowing a request to the real Gravatar service.
+  const cover = 'https://2.gravatar.com/userimage/12/cover?size=1024';
+  await visitor.route(cover, route => route.fulfill({ path: path.join(__dirname, '../public/legacy-jinshanling.webp') }));
+  for (const [route, viewport] of [['/about', mobile], ['/legacy/about', { width: 1280, height: 900 }]]) {
+    // Resize after navigating. Switching the modern header to desktop starts
+    // prefetch requests that would be interrupted by the following navigation.
+    await visitor.goto(site + route);
+    await visitor.setViewportSize(viewport);
+    await visitor.waitForLoadState('networkidle');
+    await expect(visitor).toHaveURL(site + route);
+    await expect(visitor).toHaveTitle(/朝花夕拾录/);
+    await expect(visitor.locator('nextjs-portal, [data-nextjs-dialog]')).toHaveCount(0);
+    const card = visitor.locator('.gravatar-hovercard');
+    await expect(card.locator('.gravatar-hovercard__name')).toHaveText('Tano');
+    await expect(card.locator('.gravatar-hovercard__header-image')).toHaveCSS('background-image', /gravatar/);
+    await expect(card.locator('script, style, pre')).toHaveCount(0);
+    assert.equal(await visitor.evaluate(() => !!window.pastedScriptRan), false);
+    assert.ok(await visitor.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+    const open = card.getByRole('button', { name: 'Contact', exact: true });
+    const email = card.getByRole('link', { name: 'hello@example.org' });
+    await expect(email).toBeHidden();
+    const capture = state => card.screenshot({ path: path.join(OUT, `${engine}-about-${viewport.width}-${state}.png`), animations: 'disabled' });
+    await card.evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await capture('card');
+    await card.evaluate(element => element.scrollIntoView({ block: 'end', behavior: 'instant' }));
+    await open.click();
+    await expect(email).toHaveAttribute('href', 'mailto:hello@example.org');
+    const close = card.getByRole('button', { name: '关闭联系方式' });
+    await expect(close).toBeFocused();
+    if (route === '/about') {
+      await expect.poll(() => card.evaluate(element => window.innerHeight - element.getBoundingClientRect().bottom)).toBeGreaterThan(72);
+    }
+    await capture('contact');
+    await visitor.keyboard.press('Escape');
+    await expect(open).toBeFocused();
+    await open.click();
+    await close.click();
+    await expect(email).toBeHidden();
+    await open.click();
+    await card.locator('.gravatar-hovercard__drawer-backdrop').click({ position: { x: 20, y: 20 } });
+    await expect(open).toHaveAttribute('aria-expanded', 'false');
+  }
+  await visitor.unroute(cover);
+  visitor.off('console', log);
+  await visitor.setViewportSize(mobile);
+  assert.deepEqual(errors, []);
+}
 
 async function verifyLegacyPortal(admin, visitor, site, articleSlug, protectedSlug, adminPassword) {
   const legacy = visitor.getByTestId('legacy-shell');
@@ -20,6 +79,10 @@ async function verifyLegacyPortal(admin, visitor, site, articleSlug, protectedSl
   async function setAvailability(settingsPage, enabled) {
     await settingsPage.bringToFront();
     await navigateAdmin(settingsPage, site, '/admin/settings');
+    if (enabled) {
+      const card = fs.readFileSync(path.join(__dirname, '../tests/fixtures/about-card.html'), 'utf8');
+      await settingsPage.getByLabel('关于页面', { exact: true }).fill('**About**\n\n' + card);
+    }
     await settingsPage.getByRole('button', { name: '外观设置', exact: true }).click();
     const toggle = settingsPage.getByRole('checkbox', { name: '开放旧版界面', exact: true });
     const save = settingsPage.getByRole('button', { name: '保存设置', exact: true });
@@ -65,6 +128,7 @@ async function verifyLegacyPortal(admin, visitor, site, articleSlug, protectedSl
   await expect(visitor.getByText('UNLOCKED-BROWSER-BODY', { exact: true })).toBeVisible();
   assert.ok(await visitor.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
 
+  await verifyAboutCard(visitor, site);
   const login = await visitor.context().newPage();
   try {
     await login.bringToFront();

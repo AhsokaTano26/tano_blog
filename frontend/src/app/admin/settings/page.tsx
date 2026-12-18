@@ -226,14 +226,16 @@ export default function AdminSettings() {
               <div className="pt-4" style={{ borderTop: '1px solid var(--glass-border)' }}>
                 <div className="flex items-center gap-2 mb-3">
                   <FileText className="w-4 h-4" style={{ color: 'var(--text-info)' }} />
-                  <span className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>关于页面</span>
+                  <label htmlFor="about-content" className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>关于页面</label>
                 </div>
-                <p className="text-xs mb-2" style={{ color: 'var(--text-info)' }}>支持 Markdown 格式，将显示在关于页面头像/简介下方</p>
-                <Textarea
+                <p id="about-content-hint" className="text-xs mb-2 leading-relaxed" style={{ color: 'var(--text-info)' }}>
+                  内容显示在关于页头像和简介下方。支持 Markdown 和白名单内的 HTML，可直接粘贴 Gravatar 个人名片。脚本、事件属性和自定义样式表会被过滤。
+                </p>
+                <Textarea id="about-content" aria-describedby="about-content-hint"
                   value={config.about_content || ''}
                   onChange={e => setConfig({ ...config, about_content: e.target.value })}
                   rows={12}
-                  placeholder="在此编写关于页面的详细内容，支持 Markdown 格式..."
+                  placeholder="输入 Markdown 或粘贴 HTML…"
                   className={`${inputClass} resize-y font-mono text-sm leading-relaxed`}
                   style={inputStyle}
                 />
