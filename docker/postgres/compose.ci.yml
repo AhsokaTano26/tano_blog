@@ -1,0 +1,19 @@
+# Disposable database for the GitHub-hosted verification and recovery jobs.
+services:
+  postgres:
+    build: .
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-blog_test}
+      POSTGRES_PASSWORD: test-only-password
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    cpus: 1
+    mem_limit: 512m
+    healthcheck:
+      # The temporary initdb server only listens on a Unix socket.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d \"$$POSTGRES_DB\""]
+      interval: 2s
+      timeout: 3s
+      retries: 30

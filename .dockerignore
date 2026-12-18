@@ -18,9 +18,10 @@ CLAUDE.md
 AGENTS.md
 
 # Environment
-.env
-.env.local
-.env.*.local
+**/.env
+**/.env.*
+data/
+pgdata/
 
 # Backend
 backend/tmp
@@ -29,12 +30,16 @@ backend/backups
 backend/*.db
 backend/main
 backend/server
+backend/browserfixture
+backend/.next
 
 # Frontend
 frontend/node_modules
 frontend/.next
 frontend/out
 frontend/.turbo
+frontend/test-results
+frontend/tsconfig.tsbuildinfo
 
 # OS
 .DS_Store

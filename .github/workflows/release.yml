@@ -3,7 +3,7 @@ name: Release
 on:
   push:
     branches: [main]
-    paths: ['backend/**', 'frontend/**', 'scripts/**', 'Dockerfile', 'docker-entrypoint.sh', 'docker-compose.yml', 'VERSION', '.github/**']
+    paths: ['backend/**', 'frontend/**', 'scripts/**', 'docker/**', 'Dockerfile', '.dockerignore', 'docker-entrypoint.sh', 'docker-compose.yml', 'VERSION', '.github/**']
   pull_request:
   workflow_dispatch:
 
@@ -18,22 +18,13 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    services:
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_DB: blog_test
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: test-only-password
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd "pg_isready -U postgres -d blog_test"
-          --health-interval 5s --health-timeout 3s --health-retries 10
     env:
-      TEST_DATABASE_DSN: postgres://postgres:test-only-password@localhost:5432/blog_test?sslmode=disable
+      TEST_DATABASE_DSN: postgres://postgres:test-only-password@127.0.0.1:5432/blog_test?sslmode=disable
       REQUIRE_TEST_DATABASE: '1'
     steps:
       - uses: actions/checkout@v4
+      - name: Start isolated PostgreSQL
+        run: docker compose -f docker/postgres/compose.ci.yml up --build --wait --wait-timeout 90
       - uses: actions/setup-go@v6
         with:
           go-version-file: backend/go.mod
@@ -48,6 +39,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          check-latest: true
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - uses: actions/setup-python@v5
@@ -59,7 +51,8 @@ jobs:
           API_UPSTREAM_URL: http://127.0.0.1:18080
           NEXT_PUBLIC_API_URL: ''
         run: |
-          npm ci
+          npm install --global --ignore-scripts --no-audit --no-fund npm@11.21.3
+          npm ci --ignore-scripts
           npm run test:guard
           npm test
           npm run lint
@@ -83,6 +76,9 @@ jobs:
           path: frontend/test-results/browser/
           retention-days: 7
           if-no-files-found: ignore
+      - name: Stop isolated PostgreSQL
+        if: always()
+        run: docker compose -f docker/postgres/compose.ci.yml down
 
   release:
     needs: verify
@@ -103,6 +99,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          check-latest: true
       - name: Plan release of the verified commit
         id: plan
         run: |
@@ -152,6 +149,9 @@ jobs:
         with:
           context: .
           push: true
+          pull: true
+          # Refresh Alpine security packages even when the base image tag is unchanged.
+          no-cache-filters: runtime
           build-args: |
             VERSION=v${{ steps.plan.outputs.version }}
             BUILD_TIME=${{ github.event.head_commit.timestamp }}

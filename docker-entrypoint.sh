@@ -59,7 +59,7 @@ echo "[health] Waiting for services to start..."
 for i in $(seq 1 30); do
   check_children
   GO_OK=0
-  wget --no-verbose --timeout=2 --tries=1 --spider http://localhost:${SERVER_PORT:-8080}/health > /dev/null 2>&1 && GO_OK=1
+  wget --no-verbose --timeout=2 --tries=1 --spider http://127.0.0.1:${SERVER_PORT:-8080}/health > /dev/null 2>&1 && GO_OK=1
   if [ "$GO_OK" = "1" ]; then
     echo "[health] Backend API is ready"
     break

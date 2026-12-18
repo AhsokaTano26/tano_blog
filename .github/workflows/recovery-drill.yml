@@ -9,6 +9,7 @@ on:
       - 'backend/internal/handler/backup*.go'
       - 'backend/internal/model/**'
       - 'backend/internal/testutil/**'
+      - 'docker/postgres/**'
       - '.github/workflows/recovery-drill.yml'
 
 permissions:
@@ -22,26 +23,17 @@ jobs:
   restore:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    services:
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_DB: recovery_drill
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: disposable-drill-password
-        ports: ['5432:5432']
-        options: >-
-          --memory=512m --cpus=1
-          --health-cmd "pg_isready -U postgres -d recovery_drill"
-          --health-interval 5s --health-timeout 3s --health-retries 10
     env:
-      TEST_DATABASE_DSN: postgres://postgres:disposable-drill-password@localhost:5432/recovery_drill?sslmode=disable
+      POSTGRES_DB: recovery_drill
+      TEST_DATABASE_DSN: postgres://postgres:test-only-password@127.0.0.1:5432/recovery_drill?sslmode=disable
       REQUIRE_TEST_DATABASE: '1'
       GOMAXPROCS: '2'
       GOMEMLIMIT: 384MiB
       GIN_MODE: release
     steps:
       - uses: actions/checkout@v4
+      - name: Start isolated PostgreSQL
+        run: docker compose -f docker/postgres/compose.ci.yml up --build --wait --wait-timeout 90
       - uses: actions/setup-go@v6
         with:
           go-version-file: backend/go.mod
@@ -62,3 +54,6 @@ jobs:
           path: backend/recovery-drill.log
           retention-days: 14
           if-no-files-found: ignore
+      - name: Stop isolated PostgreSQL
+        if: always()
+        run: docker compose -f docker/postgres/compose.ci.yml down

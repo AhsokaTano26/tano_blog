@@ -13,7 +13,7 @@ cd backend
 go build -o server ./cmd/server
 go build -o browserfixture ./cmd/browserfixture
 cd ../frontend
-npm ci
+npm ci --ignore-scripts
 npx playwright install chromium webkit
 NEXT_PUBLIC_API_URL= API_UPSTREAM_URL=http://127.0.0.1:18080 npm run build
 # 在当前终端配置指向专用本地测试库的 TEST_DATABASE_DSN 后运行：

@@ -81,11 +81,12 @@ API 启动时自动执行数据库迁移。新建文章未指定预览令牌时�
 
 ## 验证命令
 
-使用 Node.js 22+、Go 1.26.9+ 和 PostgreSQL 16。从仓库根目录分别执行：
+使用 Node.js 22+、Go 1.26.12+ 和 PostgreSQL 16。从仓库根目录分别执行：
 
 ```bash
 cd frontend
-npm ci
+npm ci --ignore-scripts
+npm audit --include=dev
 npm test
 npm run lint
 npm run build
@@ -117,6 +118,6 @@ CI 设置 `REQUIRE_TEST_DATABASE=1` 并启动 PostgreSQL，缺失连接配置会
 
 `latest` 在发布锁内按全部稳定版本标签判断：有更高的已保留版本时，旧工作流重跑仅修复自己的版本产物；仅有文档提交推进 `main` 时，仍允许最新已验证版本更新 `latest`。恢复所需的令牌字段使用 `text`，兼容长用户名与恢复后的会话代次。
 
-容器构建与运行均使用 Node.js 22；Go 构建使用 1.26.9。收到 SIGTERM 后，入口脚本等待 API 和前端退出，API 取消后台任务并等待请求、访问日志收尾。Compose 给予 30 秒停止宽限期；直接使用 `docker stop` 时也应指定 `--timeout 30`。
+容器构建与运行均使用 Node.js 22。Go 构建使用 1.26.12。收到 SIGTERM 后，入口脚本等待 API 和前端退出，API 取消后台任务并等待请求、访问日志收尾。Compose 给予 30 秒停止宽限期，直接使用 `docker stop` 时也应指定 `--timeout 30`。
 
 定时发布使用独立的 `scheduled_at`（带时区的 RFC3339）。编辑已发布文章不会重置原发布时间，撤回不会重新触发旧时间；升级时仅把旧版未来草稿日期迁移为定时发布。媒体删除先提交数据库事务并记录待清理文件，文件失败会在后台重试；恢复备份时清除本机旧清理任务。备机不执行文章发布、缩略图补齐和媒体文件清理。

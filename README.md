@@ -99,6 +99,7 @@ tano_blog/
 │       ├── service/             # 业务逻辑（邮件、AI）
 │       └── utils/               # 工具函数（GeoIP、JWT、TOTP、Passkey）
 ├── docker-compose.yml           # PostgreSQL + 应用容器化
+├── docker/postgres/             # PostgreSQL 16 镜像与隔离测试配置
 ├── Dockerfile                   # 多阶段构建
 └── docs/superpowers/            # 设计文档和计划
 ```
@@ -106,7 +107,7 @@ tano_blog/
 ## Quick Start
 
 ### Prerequisites
-- Go 1.26.9+
+- Go 1.26.12+
 - Node.js 22+
 - PostgreSQL 16 (or Docker)
 
@@ -144,7 +145,7 @@ go run ./cmd/server
 
 ```bash
 cd frontend
-npm install
+npm ci --ignore-scripts
 npm run dev
 ```
 
@@ -242,6 +243,10 @@ docker compose up --build -d
 ```
 
 使用 `docker-compose.yml` 从当前工作区构建并启动 PostgreSQL + 应用容器。应用通过 `docker-entrypoint.sh` 同时启动 Go API（容器内端口 8080）和 Next.js 前端（宿主机端口 3001，容器内端口 3000）。
+
+部署时请将 [docker/postgres/Dockerfile](docker/postgres/Dockerfile) 与 `docker-compose.yml` 一起复制，并保留相对路径。数据库镜像沿用官方 PostgreSQL 16 的初始化脚本和 `./data/postgres` 数据目录。使用预构建应用镜像时也需要单独构建数据库镜像。仅更新应用镜像不会更新数据库容器里的系统包。
+
+需要拉取最新系统补丁时，在维护窗口执行 `docker compose build --pull --no-cache postgres`，确认备份可用后执行 `docker compose up -d --wait postgres`。替换数据库容器会短暂中断连接。自行构建应用时，可在同一次构建命令中加上 `app`。
 
 首次启动务必查看日志获取管理员密码：
 ```bash
