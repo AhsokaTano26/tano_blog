@@ -11,6 +11,38 @@
 .stats dd { order: -1; color: var(--text-primary); font-family: Georgia, serif; font-size: 32px; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .stats dt { color: var(--text-secondary); font-size: 12px; }
 .contacts { display: flex; flex-wrap: wrap; gap: 8px 28px; padding-block: 12px; border-bottom: 1px solid var(--border-color); }
+.fingerprint {
+  --fingerprint-accent: color-mix(in srgb, var(--primary) 55%, var(--text-primary));
+  padding-block: 9px;
+  border-bottom: 1px solid var(--border-color);
+}
+.fingerprintHeader { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 8px; }
+.toggle, .copy { display: inline-flex; align-items: center; min-height: 44px; }
+.toggle { gap: 9px; color: var(--text-primary); font-size: 14px; font-weight: 550; }
+.toggle:hover { color: var(--fingerprint-accent); }
+.toggle svg:last-child { color: var(--text-info); }
+.toggle[aria-expanded="true"] svg:last-child { transform: rotate(180deg); }
+.copy { gap: 6px; color: var(--fingerprint-accent); font-size: 13px; }
+.copy:hover { text-decoration: underline; text-underline-offset: 4px; }
+.digits:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, max-content));
+  gap: 2px 1.45em;
+  padding-block: 4px 10px;
+  color: var(--text-primary);
+  font: 500 17px/1.68 var(--font-geist-mono), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums slashed-zero;
+  letter-spacing: .025em;
+  word-spacing: .16em;
+  -webkit-user-select: all;
+  user-select: all;
+}
+.copyHint { padding-bottom: 6px; font-size: 12px; color: var(--text-secondary); }
+.copyHint:empty { display: none; }
+.fingerprint [hidden] { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .toggle svg:last-child { transition: transform 160ms ease; }
+}
 .body { padding-block: 32px; }
 .body :global(h1), .body :global(h2) { padding-bottom: 12px; border-bottom: 1px solid var(--border-color); color: var(--text-primary); font-family: 'Noto Serif SC', 'Songti SC', 'STSong', serif; font-weight: 500; }
 .body :global(p) { line-height: 1.95; }
@@ -26,4 +58,5 @@
   .hero h1 { font-size: 30px; }
   .stats > div + div { padding-left: 20px; }
   .stats dd { font-size: 28px; }
+  .digits:not([hidden]) { grid-template-columns: 1fr; font-size: 15px; }
 }

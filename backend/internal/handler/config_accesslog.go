@@ -24,6 +24,17 @@ import (
 )
 
 const legacyUIEnabledKey = "legacy_ui_enabled"
+const aboutFingerprintKey = "about_gpg_fingerprint"
+
+var fingerprintPattern = regexp.MustCompile(`^(?:[0-9a-fA-F]{40}|[0-9a-fA-F]{64})$`)
+
+func normalizeFingerprint(value string) (string, bool) {
+	compact := strings.Join(strings.Fields(value), "")
+	if compact != "" && !fingerprintPattern.MatchString(compact) {
+		return "", false
+	}
+	return strings.ToUpper(compact), true
+}
 
 type SiteConfigHandler struct {
 	repo                 *repository.SiteConfigRepo
@@ -66,7 +77,7 @@ func (h *SiteConfigHandler) GetPublic(c *gin.Context) {
 		"turnstile_enabled", "turnstile_sitekey", "turnstile_modules",
 	}
 	if strings.HasSuffix(c.Request.URL.Path, "/about") {
-		publicKeys = append(publicKeys, "about_content")
+		publicKeys = append(publicKeys, "about_content", aboutFingerprintKey)
 	}
 
 	configs, err := h.repo.GetByKeys(publicKeys)
@@ -80,6 +91,13 @@ func (h *SiteConfigHandler) GetPublic(c *gin.Context) {
 	for _, cfg := range configs {
 		if cfg.Key == "music_password" {
 			result["music_password_protected"] = cfg.Value != ""
+			continue
+		}
+		if cfg.Key == aboutFingerprintKey {
+			// An imported configuration may not have passed the settings validator.
+			if value, valid := normalizeFingerprint(cfg.Value); valid && value != "" {
+				result[cfg.Key] = value
+			}
 			continue
 		}
 		result[cfg.Key] = cfg.Value
@@ -147,6 +165,14 @@ func (h *SiteConfigHandler) Update(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "旧版开放状态无效"})
 		return
 	}
+	if value, ok := input[aboutFingerprintKey]; ok {
+		fingerprint, valid := normalizeFingerprint(value)
+		if !valid {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "GPG 公钥指纹应为 40 或 64 位十六进制字符"})
+			return
+		}
+		input[aboutFingerprintKey] = fingerprint
+	}
 	settings, err := h.repo.GetByKeys([]string{"sync_role", "sync_enabled"})
 	if err != nil {
 		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "无法确认服务器同步角色，暂时禁止写入"})
@@ -189,7 +215,8 @@ func (h *SiteConfigHandler) Update(c *gin.Context) {
 		"email_smtp_host": true, "email_smtp_port": true,
 		"email_smtp_username": true, "email_smtp_password": true,
 		"profile_avatar": true, "profile_name": true, "profile_bio": true, "profile_contacts": true,
-		"site_favicon": true, "about_content": true, "music_playlist": true, "music_page_config": true,
+		"site_favicon": true, "about_content": true, aboutFingerprintKey: true,
+		"music_playlist": true, "music_page_config": true,
 		"music_password": true,
 		"ai_enabled":     true, "ai_api_url": true, "ai_api_key": true, "ai_model": true,
 		"turnstile_enabled": true, "turnstile_sitekey": true, "turnstile_secret": true,

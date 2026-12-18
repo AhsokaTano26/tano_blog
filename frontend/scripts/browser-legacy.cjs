@@ -7,6 +7,29 @@ const { OUT } = require('./browser-environment.cjs');
 const { expect } = require('@playwright/test');
 const { navigateAdmin } = require('./browser-admin-controls.cjs');
 
+const testFingerprint = '0123 4567 89ab cdef 0123 4567 89ab cdef 0123 4567';
+
+async function verifyAboutFingerprint(visitor, engine, mobile) {
+  const section = visitor.getByRole('region', { name: 'GPG 公钥指纹' });
+  const toggle = section.getByRole('button', { name: 'GPG 公钥指纹' });
+  const copy = section.getByRole('button', { name: '复制指纹' });
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(section).toContainText(testFingerprint.toUpperCase());
+  for (const viewport of [mobile, { width: 1280, height: 900 }]) {
+    await visitor.setViewportSize(viewport);
+    await visitor.waitForLoadState('networkidle');
+    await section.evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await expect(copy).toBeVisible();
+    assert.ok(await visitor.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+    await visitor.screenshot({ path: path.join(OUT, `${engine}-about-${viewport.width}-fingerprint.png`), animations: 'disabled' });
+  }
+  await toggle.click();
+  await expect(copy).toBeHidden();
+  await toggle.press('Enter');
+  await expect(copy).toBeVisible();
+  await visitor.setViewportSize(mobile);
+}
+
 async function verifyAboutCard(visitor, site) {
   const engine = visitor.context().browser().browserType().name();
   const mobile = visitor.viewportSize();
@@ -27,6 +50,8 @@ async function verifyAboutCard(visitor, site) {
     await expect(visitor).toHaveURL(site + route);
     await expect(visitor).toHaveTitle(/朝花夕拾录/);
     await expect(visitor.locator('nextjs-portal, [data-nextjs-dialog]')).toHaveCount(0);
+    if (route === '/about') await verifyAboutFingerprint(visitor, engine, mobile);
+    else await expect(visitor.getByText('GPG 公钥指纹')).toHaveCount(0);
     const card = visitor.locator('.gravatar-hovercard');
     await expect(card.locator('.gravatar-hovercard__name')).toHaveText('Tano');
     await expect(card.locator('.gravatar-hovercard__header-image')).toHaveCSS('background-image', /gravatar/);
@@ -79,10 +104,11 @@ async function verifyLegacyPortal(admin, visitor, site, articleSlug, protectedSl
   async function setAvailability(settingsPage, enabled) {
     await settingsPage.bringToFront();
     await navigateAdmin(settingsPage, site, '/admin/settings');
-    if (enabled) {
-      const card = fs.readFileSync(path.join(__dirname, '../tests/fixtures/about-card.html'), 'utf8');
-      await settingsPage.getByLabel('关于页面', { exact: true }).fill('**About**\n\n' + card);
-    }
+    const fingerprint = settingsPage.getByLabel('GPG 公钥指纹', { exact: true });
+    await expect(fingerprint).toHaveValue(enabled ? '' : testFingerprint.replaceAll(' ', '').toUpperCase());
+    await fingerprint.fill(enabled ? testFingerprint : '');
+    const card = fs.readFileSync(path.join(__dirname, '../tests/fixtures/about-card.html'), 'utf8');
+    await settingsPage.getByLabel('关于页面', { exact: true }).fill(enabled ? '**About**\n\n' + card : '');
     await settingsPage.getByRole('button', { name: '外观设置', exact: true }).click();
     const toggle = settingsPage.getByRole('checkbox', { name: '开放旧版界面', exact: true });
     const save = settingsPage.getByRole('button', { name: '保存设置', exact: true });
@@ -158,6 +184,9 @@ async function verifyLegacyPortal(admin, visitor, site, articleSlug, protectedSl
   await visitor.goto(site);
   await visitor.waitForLoadState('networkidle');
   await expect(visitor.getByRole('link', { name: '旧版入口', exact: true })).toHaveCount(0);
+  await visitor.goto(site + '/about');
+  await expect(visitor.getByRole('navigation', { name: '联系我' })).toBeVisible();
+  await expect(visitor.getByText('GPG 公钥指纹')).toHaveCount(0);
 }
 
 module.exports = { verifyLegacyPortal };

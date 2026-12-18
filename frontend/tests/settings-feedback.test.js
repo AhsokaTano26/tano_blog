@@ -26,6 +26,33 @@ async function mount(t, configRequest) {
   return host;
 }
 
+test('About fingerprint starts empty and only saves a complete fingerprint or an explicit clear', async t => {
+  let stored = { ...fixture };
+  let writes = 0;
+  const host = await mount(t, (method, options) => {
+    if (method === 'GET') return Response.json({ config: stored });
+    writes++;
+    stored = JSON.parse(options.body);
+    return Response.json({ message: '配置已更新' });
+  });
+  const field = host.querySelector('#about-gpg-fingerprint');
+  const save = button(host, '保存设置');
+  assert.equal(field?.value, '');
+  await act(async () => input(field, '0123456789abcdef'));
+  await click(save);
+  assert.equal(writes, 0);
+  assert.equal(field.getAttribute('aria-invalid'), 'true');
+  await act(async () => input(field, 'ab12 '.repeat(10)));
+  await click(save);
+  assert.equal(writes, 1);
+  assert.equal(stored.about_gpg_fingerprint, 'AB12'.repeat(10));
+  assert.equal(field.value, stored.about_gpg_fingerprint);
+  await act(async () => input(field, ''));
+  await click(save);
+  assert.equal(writes, 2);
+  assert.equal(stored.about_gpg_fingerprint, '');
+});
+
 test('rejected footer saves display the server reason and retain the draft for retry', async t => {
   const reason = '备服务器只允许修改同步配置，请在主服务器修改站点设置';
   let reject = true;

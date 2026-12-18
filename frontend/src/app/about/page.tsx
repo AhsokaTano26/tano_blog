@@ -2,11 +2,13 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { api } from '@/lib/api';
+import { normalizeGpgFingerprint } from '@/lib/gpg-fingerprint';
 import { Loading } from '@/components/Loading';
 import AboutMarkdown from '@/components/AboutMarkdown';
 import { ImageWithFallback } from '@/components/ImageWithFallback';
 import { Mail, Globe, Send } from 'lucide-react';
 import editorial from '@/components/Editorial.module.css';
+import GpgFingerprint from './GpgFingerprint';
 import styles from './page.module.css';
 
 const GithubIcon = ({ className }: { className?: string }) => (
@@ -64,6 +66,7 @@ export default function AboutPage() {
   const bio = config.profile_bio || '';
   const avatar = config.profile_avatar || '/aimi.webp';
   const aboutContent = config.about_content || '';
+  const fingerprint = normalizeGpgFingerprint(config.about_gpg_fingerprint);
   const contacts = getContacts();
 
   return (
@@ -100,11 +103,13 @@ export default function AboutPage() {
         </nav>
       )}
 
+      {fingerprint && <GpgFingerprint fingerprint={fingerprint} />}
+
       {aboutContent ? (
         <div className={`${styles.body} prose prose-sm sm:prose-base max-w-none`}>
           <AboutMarkdown content={aboutContent} />
         </div>
-      ) : (
+      ) : !fingerprint && (
         <div className={styles.empty}>
           <p>管理员还没有填写关于页面内容</p>
           <p className="text-xs mt-2">前往后台「设置 - 基本设置」填写</p>

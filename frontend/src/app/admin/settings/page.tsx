@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/Textarea';
 import { Input } from '@/components/ui/Input';
 import { useState, useEffect, useCallback, useLayoutEffect, useRef } from 'react';
 import { api } from '@/lib/api';
+import { normalizeGpgFingerprint } from '@/lib/gpg-fingerprint';
 import { Save, Globe, FileText, Palette, MessageSquare, Code, Mail, User, Plus, Trash2, Cpu, Zap, AlertTriangle, Info, ArrowUpCircle, GitCompare, Shield } from 'lucide-react';
 import { Loading } from '@/components/Loading';
 import { Select } from '@/components/ConfirmDialog';
@@ -45,6 +46,7 @@ const tabs = [
 
 export default function AdminSettings() {
   const [config, setConfig] = useState<Record<string, string>>({});
+  const fingerprint = normalizeGpgFingerprint(config.about_gpg_fingerprint);
   const latestConfig = useRef(config);
   useLayoutEffect(() => { latestConfig.current = config; }, [config]);
   const [saving, setSaving] = useState(false);
@@ -119,12 +121,18 @@ export default function AdminSettings() {
   }, [versionRetry]);
 
   async function handleSave() {
+    if (fingerprint === null) {
+      setActiveTab('basic');
+      notify('GPG 公钥指纹应为 40 或 64 位十六进制字符', 'error');
+      return;
+    }
     setSaving(true);
     notify('');
     let saved = false;
     const submitted = config;
     try {
-      await api.admin.config.update(submitted);
+      await api.admin.config.update(submitted.about_gpg_fingerprint === undefined
+        ? submitted : { ...submitted, about_gpg_fingerprint: fingerprint });
       saved = true;
       // Re-fetch config to ensure UI is in sync with server
       const res = await api.admin.config.get();
@@ -224,6 +232,17 @@ export default function AdminSettings() {
 
               {/* About page content */}
               <div className="pt-4" style={{ borderTop: '1px solid var(--glass-border)' }}>
+                <label htmlFor="about-gpg-fingerprint" className="block text-sm font-medium mb-1.5" style={{ color: 'var(--text-secondary)' }}>GPG 公钥指纹</label>
+                <Input id="about-gpg-fingerprint" type="text" autoComplete="off" spellCheck={false}
+                  value={config.about_gpg_fingerprint || ''}
+                  onChange={e => setConfig({ ...config, about_gpg_fingerprint: e.target.value })}
+                  aria-describedby="about-gpg-hint" aria-invalid={fingerprint === null}
+                  placeholder="留空则隐藏" className={`${inputClass} font-mono`} style={inputStyle} />
+                <p id="about-gpg-hint" className="text-xs mt-1.5 leading-relaxed" style={{ color: fingerprint === null ? 'var(--color-error)' : 'var(--text-info)' }}>
+                  显示在新版关于页的联系方式下方。请填写 40 或 64 位十六进制指纹，可带空格。请勿粘贴密钥正文。
+                </p>
+              </div>
+              <div>
                 <div className="flex items-center gap-2 mb-3">
                   <FileText className="w-4 h-4" style={{ color: 'var(--text-info)' }} />
                   <label htmlFor="about-content" className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>关于页面</label>
